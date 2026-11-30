@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { LinkListConfig } from '../../types';
+import { handleNewTabLinkClick } from '../../utils/links';
 import { checkSiteStatus, type SiteStatus } from '../../utils/siteStatus';
 import { DynamicIcon } from '../IconPicker';
 
@@ -9,8 +10,6 @@ interface LinkListWidgetProps {
 }
 
 export function LinkListWidget({ config, editMode }: LinkListWidgetProps) {
-  const target = config.openInNewTab ? '_blank' : undefined;
-  const rel = config.openInNewTab ? 'noopener noreferrer' : undefined;
   const checkEnabled = Boolean(config.checkStatus);
   const [statuses, setStatuses] = useState<Record<string, SiteStatus>>({});
 
@@ -69,12 +68,10 @@ export function LinkListWidget({ config, editMode }: LinkListWidgetProps) {
               <a
                 key={link.id}
                 href={link.url || '#'}
-                target={target}
-                rel={rel}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="sub-item link-list-row"
-                onClick={(e) => {
-                  if (editMode) e.preventDefault();
-                }}
+                onClick={(e) => handleNewTabLinkClick(e, link.url, editMode)}
               >
                 {checkEnabled && (
                   <span

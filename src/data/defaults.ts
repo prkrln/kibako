@@ -300,7 +300,7 @@ export function createDefaultWidgets(): WidgetItem[] {
       config: {
         icon: 'Compass',
         title: 'Daily',
-        openInNewTab: false,
+        openInNewTab: true,
         checkStatus: false,
         links: [
           { id: 'l_1', label: 'GitHub', url: 'https://github.com' },
@@ -329,14 +329,14 @@ export function createDefaultWidgets(): WidgetItem[] {
       type: 'big-button',
       w: 1,
       h: 1,
-      config: { url: 'https://mail.proton.me', icon: 'Mail', label: 'Mail', openInNewTab: false },
+      config: { url: 'https://mail.proton.me', icon: 'Mail', label: 'Mail', openInNewTab: true },
     },
     {
       id: 'w_btn_github',
       type: 'big-button',
       w: 1,
       h: 1,
-      config: { url: 'https://github.com', icon: 'Code2', label: 'GitHub', openInNewTab: false },
+      config: { url: 'https://github.com', icon: 'Code2', label: 'GitHub', openInNewTab: true },
     },
     {
       id: 'w_scratchpad',
@@ -511,7 +511,7 @@ export function createNewWidget(type: WidgetType): WidgetItem {
         type,
         w: 1,
         h: 1,
-        config: { url: 'https://example.com', icon: 'Globe', label: 'Link', openInNewTab: false },
+        config: { url: 'https://example.com', icon: 'Globe', label: 'Link', openInNewTab: true },
       };
     case 'link-list':
       return {
@@ -522,7 +522,7 @@ export function createNewWidget(type: WidgetType): WidgetItem {
         config: {
           icon: 'Bookmark',
           title: 'Links',
-          openInNewTab: false,
+          openInNewTab: true,
           checkStatus: false,
           links: [{ id: createId('l'), label: 'Example', url: 'https://example.com' }],
         },

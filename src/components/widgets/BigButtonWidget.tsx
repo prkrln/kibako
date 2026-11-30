@@ -1,4 +1,5 @@
 import type { BigButtonConfig } from '../../types';
+import { handleNewTabLinkClick } from '../../utils/links';
 import { DynamicIcon } from '../IconPicker';
 
 interface BigButtonWidgetProps {
@@ -8,20 +9,16 @@ interface BigButtonWidgetProps {
 
 export function BigButtonWidget({ config, editMode }: BigButtonWidgetProps) {
   const safeUrl = config.url?.trim() || '#';
-  const target = config.openInNewTab ? '_blank' : undefined;
-  const rel = config.openInNewTab ? 'noopener noreferrer' : undefined;
 
   return (
     <a
       href={safeUrl}
-      target={target}
-      rel={rel}
+      target="_blank"
+      rel="noopener noreferrer"
       className="big-button-link"
       aria-label={config.label || config.icon || 'Open link'}
       title={config.label || undefined}
-      onClick={(e) => {
-        if (editMode) e.preventDefault();
-      }}
+      onClick={(e) => handleNewTabLinkClick(e, safeUrl, editMode)}
     >
       <div className="big-button-icon">
         <DynamicIcon name={config.icon} size={28} strokeWidth={1.35} />

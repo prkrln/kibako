@@ -20,6 +20,7 @@ import {
   formatBucketLabel,
   getBucketKey,
 } from '../../data/defaults';
+import { handleNewTabLinkClick } from '../../utils/links';
 import type {
   DopamineActivity,
   DopamineBucketKey,
@@ -92,7 +93,13 @@ function renderInlineMarkdown(text: string): ReactNode[] {
     const linkMatch = /^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/.exec(tok);
     if (linkMatch) {
       return (
-        <a key={i} href={linkMatch[2]} target="_blank" rel="noopener noreferrer">
+        <a
+          key={i}
+          href={linkMatch[2]}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => handleNewTabLinkClick(e, linkMatch[2], false)}
+        >
           {linkMatch[1]}
         </a>
       );

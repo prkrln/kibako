@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, RefreshCw, SquareArrowOutUpRight } from 'lucide-react';
 import type { RssReaderConfig } from '../../types';
+import { handleNewTabLinkClick } from '../../utils/links';
 import { fetchRssFeeds, formatRelativeAge, type RssArticle } from '../../utils/rss';
 
 interface RssReaderWidgetProps {
@@ -37,9 +38,6 @@ export function RssReaderWidget({ config, editMode }: RssReaderWidgetProps) {
     void load();
   }, [load]);
 
-  const target = config.openInNewTab ? '_blank' : undefined;
-  const rel = config.openInNewTab ? 'noopener noreferrer' : undefined;
-
   if (selectedArticle) {
     const age = formatRelativeAge(selectedArticle.publishedAt);
     return (
@@ -60,14 +58,12 @@ export function RssReaderWidget({ config, editMode }: RssReaderWidgetProps) {
           </span>
           <a
             href={selectedArticle.link}
-            target={target}
-            rel={rel}
+            target="_blank"
+            rel="noopener noreferrer"
             className="subtle-icon-btn"
             aria-label="Open original article"
             title="Open original"
-            onClick={(e) => {
-              if (editMode) e.preventDefault();
-            }}
+            onClick={(e) => handleNewTabLinkClick(e, selectedArticle.link, editMode)}
           >
             <SquareArrowOutUpRight size={12} strokeWidth={1.5} />
           </a>
@@ -79,11 +75,23 @@ export function RssReaderWidget({ config, editMode }: RssReaderWidgetProps) {
             <div
               className="rss-reader-body"
               dangerouslySetInnerHTML={{ __html: selectedArticle.contentHtml }}
+              onClick={(e) => {
+                const anchor = (e.target as HTMLElement | null)?.closest('a');
+                if (anchor) {
+                  handleNewTabLinkClick(e, anchor.getAttribute('href') ?? undefined, editMode);
+                }
+              }}
             />
           ) : (
             <div className="rss-reader-empty">
               No inline content in feed.{' '}
-              <a href={selectedArticle.link} target={target} rel={rel} className="rss-reader-ext">
+              <a
+                href={selectedArticle.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rss-reader-ext"
+                onClick={(e) => handleNewTabLinkClick(e, selectedArticle.link, editMode)}
+              >
                 Open article
               </a>
             </div>
