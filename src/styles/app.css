@@ -1,0 +1,2596 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family:
+    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--surface-active);
+  border-radius: 4px;
+}
+
+/* Viewport & Responsive Square Grid */
+.bento-viewport {
+  width: 100%;
+  height: 100dvh;
+  padding: var(--outer-pad-y, 6.5vh) var(--outer-pad-x, 6.5vw);
+  display: flex;
+  overflow: hidden;
+  position: relative;
+}
+
+.bento-viewport.is-scrollable {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.bento-viewport.is-edit-active {
+  padding-bottom: calc(var(--outer-pad-y, 6.5vh) + 56px);
+}
+
+.bento-grid {
+  margin: auto;
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 6), var(--cell-size, 120px));
+  grid-auto-rows: var(--cell-size, 120px);
+  grid-auto-flow: dense;
+  gap: var(--grid-gap, 14px);
+}
+
+.empty-dashboard {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 2rem;
+  color: var(--text-primary);
+}
+
+.empty-dashboard .muted {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.empty-dashboard kbd {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--bg-widget);
+  font-size: 0.8rem;
+}
+
+/* ===========================================================
+   Zero-Border-at-Rest + Thin Hover Borders (No Animations)
+   =========================================================== */
+.widget {
+  position: relative;
+  background-color: var(--bg-widget);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.widget:hover,
+.widget:has(.sub-item:hover),
+.widget:has(.habit-box:not(.is-pad):hover),
+.widget.is-drag-over {
+  border-color: var(--border-hover);
+}
+
+.widget.is-dragging {
+  opacity: 0.45;
+}
+
+.widget-content {
+  width: 100%;
+  height: 100%;
+  padding: clamp(8px, calc(var(--cell-size, 120px) * 0.1), 20px);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.widget-type-big-button .widget-content {
+  padding: 0;
+}
+
+.widget-content.is-edit-dimmed {
+  opacity: 0.22;
+  pointer-events: none;
+}
+
+.sub-item {
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+
+.sub-item:hover {
+  border-color: var(--border-sub-hover);
+}
+
+/* Shared widget internal elements */
+.widget-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: clamp(4px, calc(var(--cell-size, 120px) * 0.05), 10px);
+  flex-shrink: 0;
+}
+
+.widget-subtle-title {
+  font-size: clamp(0.68rem, calc(var(--cell-size, 120px) * 0.09), 0.85rem);
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.widget-empty-hint {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  padding: 8px;
+}
+
+.subtle-icon-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 3px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.subtle-icon-btn:hover:not(:disabled) {
+  border-color: var(--border-sub-hover);
+}
+
+.subtle-icon-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ===========================================================
+   1. Clock & Date Widget
+   =========================================================== */
+.clock-widget {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: clamp(2px, calc(var(--cell-size, 120px) * 0.04), 8px);
+}
+
+.clock-time-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+  line-height: 1;
+}
+
+.clock-time {
+  font-size: clamp(1.3rem, calc(var(--cell-size, 120px) * 0.34), 3.6rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock-widget.is-compact .clock-time {
+  font-size: clamp(1.05rem, calc(var(--cell-size, 120px) * 0.23), 2.2rem);
+}
+
+.clock-meridiem {
+  font-size: clamp(0.68rem, calc(var(--cell-size, 120px) * 0.11), 1.15rem);
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.clock-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: clamp(0.68rem, calc(var(--cell-size, 120px) * 0.1), 0.96rem);
+  color: var(--text-muted);
+}
+
+.clock-date {
+  color: var(--text-primary);
+  opacity: 0.85;
+}
+
+.clock-greeting {
+  color: var(--text-muted);
+}
+
+/* ===========================================================
+   2. Big Button Widget
+   =========================================================== */
+.big-button-link {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.big-button-icon svg {
+  width: clamp(22px, calc(var(--cell-size, 120px) * 0.28), 58px);
+  height: clamp(22px, calc(var(--cell-size, 120px) * 0.28), 58px);
+}
+
+/* ===========================================================
+   3. Link List Widget
+   =========================================================== */
+.link-list-widget {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.link-list-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding-bottom: clamp(5px, calc(var(--cell-size, 120px) * 0.06), 10px);
+  color: var(--text-primary);
+  flex-shrink: 0;
+}
+
+.link-list-header svg {
+  width: clamp(16px, calc(var(--cell-size, 120px) * 0.16), 26px);
+  height: clamp(16px, calc(var(--cell-size, 120px) * 0.16), 26px);
+}
+
+.link-list-title {
+  font-size: clamp(0.65rem, calc(var(--cell-size, 120px) * 0.085), 0.82rem);
+  color: var(--text-muted);
+}
+
+.link-list-items {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(4px, calc(var(--cell-size, 120px) * 0.05), 10px) 0;
+  gap: clamp(4px, calc(var(--cell-size, 120px) * 0.05), 10px);
+}
+
+.link-list-row {
+  flex: 1 0 auto;
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 2px 6px;
+  font-size: clamp(0.7rem, calc(var(--cell-size, 120px) * 0.1), 0.92rem);
+  color: var(--text-muted);
+  text-align: center;
+  cursor: pointer;
+}
+
+.site-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: var(--text-muted);
+  opacity: 0.45;
+}
+
+.site-status-dot.is-up {
+  background: var(--ok);
+  opacity: 0.9;
+}
+
+.site-status-dot.is-down {
+  background: var(--danger);
+  opacity: 0.9;
+}
+
+.link-list-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ===========================================================
+   4. Weather Widget (Vertical & Horizontal Adaptive)
+   =========================================================== */
+.weather-widget {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.weather-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.weather-body.is-horizontal {
+  flex-direction: row;
+  align-items: stretch;
+  gap: clamp(8px, calc(var(--cell-size, 120px) * 0.12), 20px);
+}
+
+.weather-current {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(2px, calc(var(--cell-size, 120px) * 0.03), 12px) 0;
+  gap: 3px;
+  flex: 1;
+  min-height: 0;
+}
+
+.weather-body.is-horizontal .weather-current {
+  flex: 0 0 auto;
+  min-width: 34%;
+  padding: 0 4px;
+}
+
+.weather-main-temp-row {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, calc(var(--cell-size, 120px) * 0.08), 14px);
+}
+
+.weather-main-icon {
+  width: clamp(22px, calc(var(--cell-size, 120px) * 0.28), 44px);
+  height: clamp(22px, calc(var(--cell-size, 120px) * 0.28), 44px);
+}
+
+.weather-temp {
+  font-size: clamp(1.35rem, calc(var(--cell-size, 120px) * 0.34), 3.1rem);
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.weather-unit {
+  font-size: 0.45em;
+  color: var(--text-muted);
+  vertical-align: top;
+  margin-left: 2px;
+}
+
+.weather-meta-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-size: clamp(0.66rem, calc(var(--cell-size, 120px) * 0.092), 0.88rem);
+  color: var(--text-muted);
+}
+
+.weather-hl {
+  font-variant-numeric: tabular-nums;
+}
+
+.weather-forecast-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.weather-forecast-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: clamp(2px, calc(var(--cell-size, 120px) * 0.03), 7px) 6px;
+  font-size: clamp(0.66rem, calc(var(--cell-size, 120px) * 0.092), 0.86rem);
+}
+
+.weather-forecast-grid {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: clamp(3px, calc(var(--cell-size, 120px) * 0.04), 8px);
+}
+
+.weather-forecast-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(3px, calc(var(--cell-size, 120px) * 0.04), 7px);
+  padding: 4px 2px;
+  font-size: clamp(0.64rem, calc(var(--cell-size, 120px) * 0.088), 0.84rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.forecast-day {
+  color: var(--text-muted);
+}
+
+.forecast-temps {
+  display: inline-flex;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.forecast-hi {
+  color: var(--text-primary);
+}
+
+.forecast-lo {
+  color: var(--text-muted);
+}
+
+/* ===========================================================
+   5. Calendar Widget
+   =========================================================== */
+.calendar-widget {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: clamp(3px, calc(var(--cell-size, 120px) * 0.04), 8px);
+}
+
+.calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.calendar-nav-group {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.calendar-title-btn,
+.calendar-title-static {
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: clamp(0.72rem, calc(var(--cell-size, 120px) * 0.11), 0.95rem);
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.calendar-title-btn {
+  cursor: pointer;
+}
+
+.calendar-title-btn:hover {
+  border-color: var(--border-sub-hover);
+}
+
+.sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.sync-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--text-muted);
+  opacity: 0.55;
+}
+
+.sync-pill.is-caldav .sync-dot {
+  background: var(--ok);
+  opacity: 0.9;
+}
+
+.sync-pill.is-fallback .sync-dot {
+  background: var(--danger);
+  opacity: 0.9;
+}
+
+.calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.calendar-weekday {
+  font-size: clamp(0.58rem, calc(var(--cell-size, 120px) * 0.078), 0.72rem);
+  color: var(--text-muted);
+  padding-bottom: 2px;
+}
+
+.calendar-month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-template-rows: repeat(6, 1fr);
+  gap: 1px;
+  flex: 1.4;
+  min-height: 0;
+}
+
+.calendar-day-cell {
+  background: transparent;
+  cursor: pointer;
+  padding: 2px 1px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: clamp(0.62rem, calc(var(--cell-size, 120px) * 0.09), 0.82rem);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  min-width: 0;
+  min-height: 0;
+}
+
+.calendar-day-num {
+  line-height: 1;
+}
+
+.calendar-day-cell.is-outside {
+  color: var(--text-muted);
+  opacity: 0.4;
+}
+
+.calendar-day-cell.is-today {
+  background: var(--surface-sub-hover);
+}
+
+.calendar-day-cell.is-today .calendar-day-num {
+  font-weight: 600;
+}
+
+.calendar-day-cell.is-selected {
+  background: var(--surface-active);
+}
+
+.calendar-day-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 4px;
+}
+
+.calendar-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--text-primary);
+  opacity: 0.85;
+}
+
+.calendar-agenda {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: clamp(6px, calc(var(--cell-size, 120px) * 0.06), 10px);
+}
+
+.calendar-agenda-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 3px;
+  flex-shrink: 0;
+}
+
+.agenda-day-trigger {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 1px 4px;
+  color: var(--text-muted);
+  font-size: clamp(0.65rem, calc(var(--cell-size, 120px) * 0.085), 0.78rem);
+  cursor: pointer;
+}
+
+.agenda-day-trigger:hover {
+  border-color: var(--border-sub-hover);
+}
+
+.calendar-agenda-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.agenda-empty {
+  color: var(--text-muted);
+  font-size: clamp(0.65rem, calc(var(--cell-size, 120px) * 0.085), 0.78rem);
+  opacity: 0.75;
+}
+
+.agenda-row {
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 5px;
+  text-align: left;
+  font-size: clamp(0.66rem, calc(var(--cell-size, 120px) * 0.088), 0.82rem);
+}
+
+.agenda-time {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  font-size: 0.9em;
+}
+
+.agenda-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Day View */
+.day-events-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.day-event-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 8px;
+  background: var(--surface-sub-hover);
+}
+
+.day-event-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.day-event-time {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.day-event-title {
+  font-size: 0.84rem;
+  font-weight: 500;
+  margin-top: 1px;
+  word-break: break-word;
+}
+
+.day-event-meta {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  word-break: break-word;
+}
+
+.day-event-actions {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.day-event-form {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.day-time-inputs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.time-dash {
+  color: var(--text-muted);
+}
+
+.day-notes-input {
+  resize: vertical;
+  min-height: 44px;
+}
+
+.day-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.calendar-inline-error {
+  font-size: 0.74rem;
+  color: var(--danger);
+  padding: 4px 6px;
+  border-radius: 5px;
+  background: rgba(212, 137, 124, 0.1);
+}
+
+/* Year Overview */
+.year-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.year-grid.is-4col {
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  overflow: hidden;
+}
+
+.year-month-card {
+  background: transparent;
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  min-width: 0;
+  min-height: 0;
+}
+
+.year-month-card.is-current-month {
+  background: var(--surface-sub-hover);
+}
+
+.year-month-name {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.year-mini-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1px;
+  text-align: center;
+}
+
+.year-mini-cell {
+  font-size: 0.5rem;
+  line-height: 1.25;
+  color: var(--text-muted);
+  border-radius: 2px;
+}
+
+.year-mini-cell.has-evt {
+  color: var(--text-primary);
+  font-weight: 600;
+  background: var(--surface-active);
+}
+
+.year-mini-cell.is-today {
+  background: var(--surface-sub-hover);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+/* ===========================================================
+   6. To-Do List Widget
+   =========================================================== */
+.todo-widget {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.todo-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.todo-row {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 4px;
+}
+
+.todo-toggle {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.todo-checkbox {
+  width: 12px;
+  height: 12px;
+  margin-top: 2px;
+  border-radius: 3px;
+  background-color: var(--surface-active);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--bg-widget);
+}
+
+.todo-checkbox.is-checked {
+  background-color: var(--text-primary);
+}
+
+.todo-text {
+  font-size: clamp(0.62rem, calc(var(--cell-size, 120px) * 0.084), 0.84rem);
+  line-height: 1.28;
+  color: var(--text-primary);
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.todo-row.is-completed .todo-text {
+  color: var(--text-muted);
+  text-decoration: line-through;
+  opacity: 0.75;
+}
+
+.todo-delete-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--text-muted);
+  padding: 2px;
+  cursor: pointer;
+  opacity: 0.35;
+  flex-shrink: 0;
+}
+
+.todo-delete-btn:hover {
+  border-color: var(--border-sub-hover);
+}
+
+.todo-add-form {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-top: 6px;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+
+.todo-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: clamp(0.62rem, calc(var(--cell-size, 120px) * 0.084), 0.84rem);
+  color: var(--text-primary);
+  padding: 2px 3px;
+}
+
+.todo-input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+.todo-add-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  border-radius: 5px;
+  padding: 3px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.todo-add-btn:hover {
+  border-color: var(--border-sub-hover);
+}
+
+/* ===========================================================
+   7. Timer Widget
+   =========================================================== */
+.timer-widget {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+}
+
+.timer-widget.is-finished .timer-display-btn {
+  color: var(--ok);
+}
+
+.timer-presets {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 100%;
+}
+
+.timer-preset-btn {
+  background: transparent;
+  cursor: pointer;
+  padding: 1px 3px;
+  font-size: clamp(0.56rem, calc(var(--cell-size, 120px) * 0.068), 0.72rem);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.timer-preset-btn.is-selected {
+  color: var(--text-primary);
+}
+
+.timer-display-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.timer-display-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 0 4px;
+  font-size: clamp(1rem, calc(var(--cell-size, 120px) * 0.24), 2.5rem);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.timer-display-btn:hover {
+  border-color: var(--border-sub-hover);
+}
+
+.timer-edit-form {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 3px;
+}
+
+.timer-minutes-input {
+  width: 3.1em;
+  background: var(--bg-input);
+  border: none;
+  border-radius: 5px;
+  text-align: center;
+  font-size: clamp(0.9rem, calc(var(--cell-size, 120px) * 0.18), 1.6rem);
+  padding: 1px 3px;
+  outline: none;
+}
+
+.timer-edit-unit {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.timer-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.timer-ctrl-btn {
+  background: transparent;
+  cursor: pointer;
+  padding: 4px 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+/* ===========================================================
+   8. Dopamine Menu Widget (Small Headers + Battery Icons + Random Item)
+   =========================================================== */
+.dopamine-widget {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.dopamine-matrix {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto repeat(3, minmax(0, 1fr));
+  gap: clamp(3px, calc(var(--cell-size, 120px) * 0.045), 7px);
+}
+
+.dopamine-col-label {
+  text-align: center;
+  font-size: clamp(0.5rem, calc(var(--cell-size, 120px) * 0.065), 0.66rem);
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+  padding-bottom: 1px;
+}
+
+.dopamine-row-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-right: 2px;
+  color: var(--text-muted);
+}
+
+.dopamine-row-label svg {
+  width: clamp(11px, calc(var(--cell-size, 120px) * 0.11), 16px);
+  height: clamp(11px, calc(var(--cell-size, 120px) * 0.11), 16px);
+}
+
+.dopamine-bucket-btn {
+  background: var(--surface-sub-hover);
+  cursor: pointer;
+  padding: clamp(4px, calc(var(--cell-size, 120px) * 0.05), 10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  text-align: center;
+}
+
+.bucket-random-item {
+  font-size: clamp(0.6rem, calc(var(--cell-size, 120px) * 0.082), 0.84rem);
+  color: var(--text-primary);
+  line-height: 1.25;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+}
+
+/* Inline Sub-Menus inside Dopamine Menu widget */
+.dopamine-inline-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: clamp(4px, calc(var(--cell-size, 120px) * 0.05), 10px);
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.dopamine-back-btn {
+  flex-shrink: 0;
+}
+
+.dopamine-inline-title {
+  flex: 1;
+  min-width: 0;
+  font-size: clamp(0.74rem, calc(var(--cell-size, 120px) * 0.105), 0.95rem);
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dopamine-inline-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.dopamine-inline-row {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  background: var(--surface-sub-hover);
+}
+
+.dopamine-inline-open {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  padding: 2px 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dopamine-inline-act-title {
+  display: block;
+  font-size: clamp(0.68rem, calc(var(--cell-size, 120px) * 0.092), 0.88rem);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dopamine-inline-actions {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  flex-shrink: 0;
+}
+
+.dopamine-rename-form {
+  flex: 1;
+  min-width: 0;
+}
+
+.dopamine-inline-rename-input {
+  width: 100%;
+  background: var(--bg-input);
+  border: none;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: clamp(0.68rem, calc(var(--cell-size, 120px) * 0.09), 0.86rem);
+  outline: none;
+}
+
+.dopamine-inline-editor {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  background: var(--bg-input);
+  border: none;
+  border-radius: 7px;
+  padding: clamp(8px, calc(var(--cell-size, 120px) * 0.08), 14px);
+  line-height: 1.55;
+  font-size: clamp(0.7rem, calc(var(--cell-size, 120px) * 0.092), 0.88rem);
+  resize: none;
+  outline: none;
+}
+
+.dopamine-inline-preview {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: clamp(8px, calc(var(--cell-size, 120px) * 0.08), 14px);
+  background: var(--bg-input);
+  border-radius: 7px;
+  line-height: 1.55;
+  font-size: clamp(0.7rem, calc(var(--cell-size, 120px) * 0.092), 0.88rem);
+}
+
+.dopamine-inline-preview h2,
+.dopamine-inline-preview h3,
+.dopamine-inline-preview h4 {
+  margin: 0.5em 0 0.25em;
+  font-weight: 500;
+}
+
+.dopamine-inline-preview h2:first-child,
+.dopamine-inline-preview h3:first-child {
+  margin-top: 0;
+}
+
+.dopamine-inline-preview p {
+  margin: 0.3em 0;
+}
+
+.dopamine-inline-preview code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--surface-active);
+  font-size: 0.88em;
+}
+
+.dopamine-inline-preview a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.md-task-line {
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 2px 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.md-task-line.is-checked span:last-child {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.md-bullet-line {
+  display: flex;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+.md-bullet-dot {
+  color: var(--text-muted);
+}
+
+.md-spacer {
+  height: 0.5em;
+}
+
+/* ===========================================================
+   9. Scratchpad Widget
+   =========================================================== */
+.scratchpad-widget {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  min-height: 0;
+}
+
+.scratchpad-textarea {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  resize: none;
+  padding: 0;
+  font-size: clamp(0.68rem, calc(var(--cell-size, 120px) * 0.092), 0.9rem);
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.scratchpad-textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 0.6;
+}
+
+/* ===========================================================
+   10. Habit Tracker Widget
+   =========================================================== */
+.habit-widget {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: clamp(3px, calc(var(--cell-size, 120px) * 0.035), 6px);
+}
+
+.habit-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.habit-month-label {
+  font-size: clamp(0.68rem, calc(var(--cell-size, 120px) * 0.095), 0.88rem);
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.habit-header-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.habit-count {
+  font-size: clamp(0.58rem, calc(var(--cell-size, 120px) * 0.075), 0.72rem);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.habit-add-form {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.habit-add-input {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg-input);
+  border: none;
+  border-radius: 5px;
+  padding: 3px 6px;
+  font-size: clamp(0.62rem, calc(var(--cell-size, 120px) * 0.082), 0.78rem);
+  outline: none;
+}
+
+.habit-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+
+.habit-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 2px 6px;
+  background: var(--surface-sub-hover);
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.habit-tab:hover {
+  border-color: var(--border-sub-hover);
+}
+
+.habit-tab.is-active {
+  background: var(--surface-active);
+  color: var(--text-primary);
+}
+
+.habit-tab-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-size: clamp(0.58rem, calc(var(--cell-size, 120px) * 0.078), 0.74rem);
+  white-space: nowrap;
+}
+
+.habit-tab-del {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  padding: 0 1px;
+  cursor: pointer;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+}
+
+.habit-tab-del:hover {
+  border-color: var(--border-sub-hover);
+}
+
+.habit-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.habit-weekday {
+  font-size: clamp(0.5rem, calc(var(--cell-size, 120px) * 0.068), 0.66rem);
+  color: var(--text-muted);
+}
+
+.habit-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-auto-rows: minmax(0, 1fr);
+  gap: clamp(2px, calc(var(--cell-size, 120px) * 0.025), 4px);
+}
+
+.habit-box {
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--surface-sub-hover);
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(0.52rem, calc(var(--cell-size, 120px) * 0.072), 0.7rem);
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  min-height: 0;
+}
+
+.habit-box:not(.is-pad):hover {
+  border-color: var(--border-sub-hover);
+}
+
+.habit-box.is-pad {
+  background: transparent;
+  cursor: default;
+}
+
+.habit-box.is-today {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.habit-box.is-done {
+  background: var(--text-primary);
+  color: var(--bg-widget);
+  font-weight: 500;
+}
+
+.habit-box.is-done:hover {
+  border-color: var(--bg-page);
+}
+
+/* ===========================================================
+   11. Metronome Widget
+   =========================================================== */
+.metronome-widget {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+}
+
+.metronome-beats {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding-top: 2px;
+}
+
+.metronome-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--text-muted);
+  opacity: 0.3;
+}
+
+.metronome-dot.is-lit {
+  background: var(--text-primary);
+  opacity: 1;
+}
+
+.metronome-bpm-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+}
+
+.metronome-bpm-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  cursor: pointer;
+  padding: 1px 4px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+}
+
+.metronome-bpm-btn:hover {
+  border-color: var(--border-sub-hover);
+}
+
+.metronome-bpm-val {
+  font-size: clamp(0.95rem, calc(var(--cell-size, 120px) * 0.22), 2.1rem);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--text-primary);
+}
+
+.metronome-bpm-unit {
+  font-size: clamp(0.5rem, calc(var(--cell-size, 120px) * 0.068), 0.7rem);
+  color: var(--text-muted);
+}
+
+.metronome-edit-form {
+  display: flex;
+  justify-content: center;
+}
+
+.metronome-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.metronome-text-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  cursor: pointer;
+  padding: 2px 5px;
+  font-size: clamp(0.56rem, calc(var(--cell-size, 120px) * 0.072), 0.74rem);
+  color: var(--text-muted);
+}
+
+.metronome-text-btn:hover {
+  border-color: var(--border-sub-hover);
+}
+
+/* ===========================================================
+   Edit Mode Overlay & Floating Toolbar
+   =========================================================== */
+.widget-edit-overlay {
+  position: absolute;
+  inset: 0;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+  cursor: grab;
+}
+
+.widget-edit-overlay button {
+  pointer-events: auto;
+}
+
+.widget-edit-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.widget-edit-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.edit-chip-btn {
+  background: var(--bg-page);
+  border: 1px solid transparent;
+  color: var(--text-primary);
+  border-radius: 5px;
+  padding: 3px 4px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.edit-chip-btn:hover:not(:disabled) {
+  border-color: var(--border-sub-hover);
+}
+
+.edit-chip-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.widget-edit-bottom {
+  display: flex;
+  justify-content: center;
+}
+
+.span-stepper {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: var(--bg-page);
+  font-size: 0.62rem;
+  font-variant-numeric: tabular-nums;
+  max-width: 100%;
+}
+
+.span-axis,
+.span-sep {
+  color: var(--text-muted);
+}
+
+.span-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  cursor: pointer;
+  padding: 0 2px;
+  line-height: 1.15;
+}
+
+.span-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.edit-toolbar-wrap {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+}
+
+.edit-status-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bg-widget);
+  font-size: 0.76rem;
+  color: var(--text-primary);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+.edit-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  padding: 5px 7px;
+  border-radius: 10px;
+  background: var(--bg-widget);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+}
+
+@media (max-width: 640px) {
+  .toolbar-divider {
+    display: none;
+  }
+}
+
+.toolbar-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.toolbar-btn:hover {
+  border-color: var(--border-sub-hover);
+}
+
+.toolbar-btn.is-primary {
+  background: var(--surface-active);
+}
+
+.toolbar-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--surface-divider);
+  margin: 0 2px;
+}
+
+/* ===========================================================
+   Modals, Inputs & Forms
+   =========================================================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--backdrop);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-card {
+  background: var(--bg-modal);
+  border: none;
+  border-radius: 12px;
+  width: 100%;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+}
+
+.modal-sm {
+  max-width: 400px;
+}
+
+.modal-md {
+  max-width: 560px;
+}
+
+.modal-lg {
+  max-width: 720px;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+}
+
+.modal-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.modal-body {
+  padding: 0 18px 18px;
+  overflow-y: auto;
+}
+
+.icon-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 5px;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon-btn:hover:not(:disabled) {
+  border-color: var(--border-sub-hover);
+}
+
+.icon-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.bento-input {
+  width: 100%;
+  background: var(--bg-input);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 0.86rem;
+  color: var(--text-primary);
+  outline: none;
+}
+
+.bento-btn {
+  background: var(--surface-sub-hover);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 7px 13px;
+  font-size: 0.84rem;
+  color: var(--text-primary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bento-btn:hover:not(:disabled) {
+  border-color: var(--border-sub-hover);
+}
+
+.bento-btn.is-primary {
+  background: var(--surface-active);
+}
+
+.bento-btn.is-danger-subtle {
+  color: var(--danger);
+}
+
+.bento-btn.is-danger {
+  color: var(--danger);
+  background: rgba(212, 137, 124, 0.16);
+}
+
+.bento-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.text-action-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+}
+
+.editor-form,
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 14px;
+}
+
+.settings-heading {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.settings-note {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.settings-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.settings-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.form-row-inline {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.form-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.form-label {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.form-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.segmented-control {
+  display: inline-flex;
+  border: none;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--bg-input);
+}
+
+.seg-btn {
+  flex: 1;
+  background: transparent;
+  border: none;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.segmented-control.is-compact .seg-btn {
+  padding: 4px 8px;
+  font-size: 0.75rem;
+}
+
+.seg-btn.is-active {
+  background: var(--surface-active);
+  color: var(--text-primary);
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.modal-actions.is-split {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-actions-right {
+  display: flex;
+  gap: 8px;
+}
+
+/* Add Widget Grid */
+.add-widget-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 8px;
+}
+
+.add-widget-card {
+  background: var(--surface-sub-hover);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 12px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.add-widget-card:hover {
+  border-color: var(--border-sub-hover);
+}
+
+.add-widget-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.add-widget-span {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.add-widget-name {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.add-widget-desc {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+/* Icon Picker */
+.icon-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.icon-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+  gap: 4px;
+  max-height: 145px;
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--bg-input);
+  border: none;
+  border-radius: 6px;
+}
+
+.icon-picker-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.icon-picker-btn:hover {
+  border-color: var(--border-sub-hover);
+}
+
+.icon-picker-btn.is-selected {
+  color: var(--text-primary);
+  background: var(--surface-active);
+}
+
+/* Link List Editor */
+.link-editor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.link-editor-row {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr auto auto auto;
+  gap: 5px;
+  align-items: center;
+}
+
+.rss-editor-row {
+  display: grid;
+  grid-template-columns: 0.8fr 1.6fr auto;
+  gap: 5px;
+  align-items: center;
+}
+
+/* ===========================================================
+   12. RSS Reader Widget
+   =========================================================== */
+.rss-widget {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.rss-header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.rss-error-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--danger);
+  opacity: 0.9;
+}
+
+.rss-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rss-row {
+  flex-shrink: 0;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px 6px;
+  cursor: pointer;
+}
+
+.rss-article-title {
+  font-size: clamp(0.66rem, calc(var(--cell-size, 120px) * 0.088), 0.85rem);
+  line-height: 1.3;
+  color: var(--text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.rss-article-meta {
+  font-size: clamp(0.56rem, calc(var(--cell-size, 120px) * 0.072), 0.72rem);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rss-reader-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+  flex-shrink: 0;
+}
+
+.rss-reader-meta {
+  flex: 1;
+  min-width: 0;
+  font-size: clamp(0.6rem, calc(var(--cell-size, 120px) * 0.078), 0.76rem);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rss-reader-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+}
+
+.rss-reader-title {
+  margin: 0 0 8px;
+  font-size: clamp(0.76rem, calc(var(--cell-size, 120px) * 0.1), 0.96rem);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+.rss-reader-body {
+  font-size: clamp(0.66rem, calc(var(--cell-size, 120px) * 0.086), 0.85rem);
+  line-height: 1.5;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.rss-reader-body p {
+  margin: 0.45em 0;
+}
+
+.rss-reader-body a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  color: var(--text-primary);
+}
+
+.rss-reader-body pre,
+.rss-reader-body code {
+  background: var(--bg-input);
+  border-radius: 4px;
+  padding: 1px 4px;
+  font-size: 0.88em;
+  overflow-x: auto;
+}
+
+.rss-reader-body blockquote {
+  margin: 0.5em 0;
+  padding-left: 8px;
+  border-left: 2px solid var(--surface-active);
+  color: var(--text-muted);
+}
+
+.rss-reader-empty {
+  font-size: clamp(0.66rem, calc(var(--cell-size, 120px) * 0.086), 0.84rem);
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.rss-reader-ext {
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ===========================================================
+   13. AI Chat Widget & Provider Settings
+   =========================================================== */
+.aichat-widget {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 6px;
+}
+
+.aichat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.aichat-header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.aichat-thinking-select {
+  background: var(--surface-sub-hover);
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 2px 5px;
+  font-size: clamp(0.54rem, calc(var(--cell-size, 120px) * 0.072), 0.72rem);
+  color: var(--text-muted);
+  outline: none;
+  cursor: pointer;
+}
+
+.aichat-thinking-select:hover:not(:disabled) {
+  border-color: var(--border-sub-hover);
+}
+
+.aichat-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.aichat-msg {
+  display: flex;
+  width: 100%;
+}
+
+.aichat-msg.is-user {
+  justify-content: flex-end;
+}
+
+.aichat-msg.is-assistant {
+  justify-content: flex-start;
+}
+
+.aichat-bubble {
+  max-width: 84%;
+  padding: 6px 10px;
+  border-radius: 11px;
+  font-size: clamp(0.64rem, calc(var(--cell-size, 120px) * 0.086), 0.84rem);
+  line-height: 1.42;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.aichat-msg.is-user .aichat-bubble {
+  background: var(--surface-active);
+  border-bottom-right-radius: 3px;
+}
+
+.aichat-msg.is-assistant .aichat-bubble {
+  background: var(--surface-sub-hover);
+  border-bottom-left-radius: 3px;
+}
+
+.aichat-error {
+  font-size: 0.74rem;
+  color: var(--danger);
+  padding: 4px 6px;
+  border-radius: 5px;
+  background: rgba(212, 137, 124, 0.12);
+}
+
+.aichat-input-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: var(--bg-input);
+  flex-shrink: 0;
+}
+
+.aichat-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: clamp(0.64rem, calc(var(--cell-size, 120px) * 0.086), 0.84rem);
+  color: var(--text-primary);
+  padding: 2px;
+}
+
+.aichat-input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+.aichat-model-select {
+  flex: 0 1 auto;
+  max-width: 40%;
+  min-width: 0;
+  background: var(--surface-sub-hover);
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 3px 5px;
+  font-size: clamp(0.56rem, calc(var(--cell-size, 120px) * 0.074), 0.74rem);
+  color: var(--text-muted);
+  outline: none;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.aichat-model-select:hover:not(:disabled) {
+  border-color: var(--border-sub-hover);
+}
+
+.aichat-send-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--text-primary);
+  padding: 3px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.aichat-send-btn:hover:not(:disabled) {
+  border-color: var(--border-sub-hover);
+}
+
+.aichat-send-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.ai-provider-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.ai-provider-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--surface-sub-hover);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 5px 9px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.ai-provider-tab:hover {
+  border-color: var(--border-sub-hover);
+}
+
+.ai-provider-tab.is-active {
+  background: var(--surface-active);
+  color: var(--text-primary);
+}
+
+.ai-provider-count {
+  font-size: 0.68rem;
+  color: var(--text-primary);
+  opacity: 0.75;
+}
+
+.ai-provider-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--surface-sub-hover);
+}
+
+.ai-models-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-custom-model-row {
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  gap: 5px;
+}
+
+.ai-model-checklist {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px;
+  max-height: 155px;
+  overflow-y: auto;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--bg-input);
+}
+
+.ai-model-check-item {
+  font-size: 0.78rem;
+  min-width: 0;
+}
+
+.ai-model-check-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* CalDAV Diagnostics */
+.caldav-test-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.caldav-diagnostic {
+  padding: 10px 12px;
+  border-radius: 7px;
+  background: var(--bg-input);
+}
+
+.caldav-diagnostic.is-ok {
+  color: var(--ok);
+}
+
+.caldav-diagnostic.is-error {
+  color: var(--danger);
+}
+
+.diagnostic-text {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
