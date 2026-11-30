@@ -50,6 +50,8 @@ export interface CalendarConfig {
 
 export interface TodoConfig {
   title?: string;
+  hideCompleted?: boolean;
+  hideNotStarted?: boolean;
 }
 
 export interface TimerConfig {
@@ -191,6 +193,8 @@ export interface TodoItem {
   title: string;
   completed: boolean;
   createdAt: string;
+  startDate?: string; // YYYY-MM-DD (optional DTSTART)
+  startTime?: string; // HH:mm
   etag?: string;
   href?: string;
   rawIcs?: string;

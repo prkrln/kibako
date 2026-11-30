@@ -357,9 +357,50 @@ export function WidgetEditorModal({ widget, onClose, onSave }: WidgetEditorModal
           </>
         )}
 
+        {draft.type === 'todo' && (
+          <>
+            <label className="form-field">
+              <span className="form-label">Widget Header Label (optional)</span>
+              <input
+                type="text"
+                className="bento-input"
+                value={draft.config.title ?? ''}
+                onChange={(e) =>
+                  setDraft({ ...draft, config: { ...draft.config, title: e.target.value } })
+                }
+              />
+            </label>
+            <label className="form-check">
+              <input
+                type="checkbox"
+                checked={Boolean(draft.config.hideCompleted)}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    config: { ...draft.config, hideCompleted: e.target.checked },
+                  })
+                }
+              />
+              <span>Hide completed tasks</span>
+            </label>
+            <label className="form-check">
+              <input
+                type="checkbox"
+                checked={Boolean(draft.config.hideNotStarted)}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    config: { ...draft.config, hideNotStarted: e.target.checked },
+                  })
+                }
+              />
+              <span>Hide tasks that haven&apos;t started</span>
+            </label>
+          </>
+        )}
+
         {(draft.type === 'weather' ||
           draft.type === 'calendar' ||
-          draft.type === 'todo' ||
           draft.type === 'dopamine' ||
           draft.type === 'habit-tracker') && (
           <label className="form-field">

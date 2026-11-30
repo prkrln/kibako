@@ -87,6 +87,11 @@ a {
   gap: var(--grid-gap, 14px);
 }
 
+.bento-grid.is-edit-mode {
+  display: block;
+  position: relative;
+}
+
 .empty-dashboard {
   grid-column: 1 / -1;
   text-align: center;
@@ -1010,6 +1015,26 @@ a {
   justify-content: center;
 }
 
+.todo-start-row {
+  padding-top: 4px;
+  flex-shrink: 0;
+}
+
+.todo-start-date-input {
+  width: 100%;
+  background: var(--bg-input);
+  border: none;
+  border-radius: 5px;
+  padding: 2px 5px;
+  font-size: 0.7rem;
+  color: var(--text-primary);
+  outline: none;
+}
+
+.todo-add-btn.is-active {
+  color: var(--text-primary);
+}
+
 .todo-add-btn:hover {
   border-color: var(--border-sub-hover);
 }
@@ -1646,36 +1671,75 @@ a {
 }
 
 /* ===========================================================
-   Edit Mode Overlay & Floating Toolbar
+   Edit Mode Overlay, Floating Drag & Edge Resize
    =========================================================== */
+.widget.is-edit-mode {
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+  transition:
+    left 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    top 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 140ms ease,
+    height 140ms ease;
+}
+
+.widget.is-floating-drag {
+  transition: none;
+  transform: scale(1.02);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38);
+  border-color: var(--border-hover);
+  cursor: grabbing;
+  pointer-events: none;
+}
+
+.widget.is-resizing {
+  transition: none;
+  border-color: var(--border-hover);
+}
+
+.widget-drop-placeholder {
+  position: absolute;
+  border: 1px dashed var(--border-hover);
+  border-radius: 10px;
+  background: var(--surface-sub-hover);
+  pointer-events: none;
+  transition:
+    left 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    top 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 140ms ease,
+    height 140ms ease;
+}
+
 .widget-edit-overlay {
   position: absolute;
   inset: 0;
-  padding: 5px;
+  padding: 6px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   pointer-events: none;
-  cursor: grab;
 }
 
-.widget-edit-overlay button {
+.widget-edit-overlay button,
+.resize-handle-right,
+.resize-handle-bottom,
+.resize-handle-corner {
   pointer-events: auto;
 }
 
 .widget-edit-top {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   gap: 2px;
 }
 
 .widget-edit-actions {
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 2px;
+  justify-content: flex-end;
+  gap: 3px;
 }
 
 .edit-chip-btn {
@@ -1702,6 +1766,42 @@ a {
 .widget-edit-bottom {
   display: flex;
   justify-content: center;
+}
+
+.span-badge {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--bg-page);
+  font-size: 0.64rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.resize-handle-right {
+  position: absolute;
+  top: 28px;
+  right: 0;
+  bottom: 14px;
+  width: 9px;
+  cursor: ew-resize;
+}
+
+.resize-handle-bottom {
+  position: absolute;
+  left: 10px;
+  right: 14px;
+  bottom: 0;
+  height: 9px;
+  cursor: ns-resize;
+}
+
+.resize-handle-corner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  cursor: nwse-resize;
 }
 
 .span-stepper {

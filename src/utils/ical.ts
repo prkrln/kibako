@@ -291,6 +291,10 @@ export function parseVTodosFromIcs(
     const status = map.get('STATUS')?.value.trim().toUpperCase();
     const completed = status === 'COMPLETED' || Boolean(map.get('COMPLETED'));
     const createdRaw = map.get('CREATED')?.value.trim() || new Date().toISOString();
+    const dtStartProp = map.get('DTSTART');
+    const startParsed = dtStartProp
+      ? parseIcsDateValue(dtStartProp.value, dtStartProp.params)
+      : null;
 
     todos.push({
       id: `${meta.href ?? uid}#${idx}`,
@@ -298,6 +302,8 @@ export function parseVTodosFromIcs(
       title,
       completed,
       createdAt: createdRaw,
+      startDate: startParsed?.date,
+      startTime: startParsed?.time,
       etag: meta.etag,
       href: meta.href,
       rawIcs: ics,
@@ -449,15 +455,22 @@ export function buildTodoIcs(todo: TodoItem): string {
   const statusLine = todo.completed ? 'STATUS:COMPLETED' : 'STATUS:NEEDS-ACTION';
   const pctLine = todo.completed ? 'PERCENT-COMPLETE:100' : 'PERCENT-COMPLETE:0';
   const completedLine = todo.completed ? `COMPLETED:${stamp}` : null;
+  const dtStartLine = todo.startDate
+    ? todo.startTime
+      ? `DTSTART:${formatLocalDateTimeProp(todo.startDate, todo.startTime)}`
+      : `DTSTART;VALUE=DATE:${formatDateProp(todo.startDate)}`
+    : null;
 
   if (todo.rawIcs) {
-    return updateRawIcsComponent(todo.rawIcs, 'VTODO', {
+    const replacements: Record<string, string | null> = {
       SUMMARY: `SUMMARY:${escapeIcsText(todo.title)}`,
       STATUS: statusLine,
       'PERCENT-COMPLETE': pctLine,
       COMPLETED: completedLine,
       'LAST-MODIFIED': `LAST-MODIFIED:${stamp}`,
-    });
+    };
+    if (dtStartLine) replacements.DTSTART = dtStartLine;
+    return updateRawIcsComponent(todo.rawIcs, 'VTODO', replacements);
   }
 
   const lines = [
@@ -472,6 +485,7 @@ export function buildTodoIcs(todo: TodoItem): string {
     statusLine,
     pctLine,
   ];
+  if (dtStartLine) lines.push(dtStartLine);
   if (completedLine) lines.push(completedLine);
   lines.push('END:VTODO', 'END:VCALENDAR');
   return lines.map(foldIcsLine).join('\r\n') + '\r\n';

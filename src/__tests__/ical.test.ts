@@ -79,13 +79,14 @@ describe('ical parser & serializer', () => {
     expect(reparsed.endTime).toBe('17:30');
   });
 
-  it('round-trips VTODO items cleanly', () => {
+  it('round-trips VTODO items cleanly including DTSTART', () => {
     const todo: TodoItem = {
       id: 't1',
       uid: 't1@bento.local',
       title: 'Deploy to Cloudflare Pages; verify',
       completed: true,
       createdAt: '2026-11-29T12:00:00Z',
+      startDate: '2026-12-05',
       source: 'caldav',
     };
     const ics = buildTodoIcs(todo);
@@ -94,6 +95,7 @@ describe('ical parser & serializer', () => {
     expect(parsed[0].uid).toBe('t1@bento.local');
     expect(parsed[0].title).toBe('Deploy to Cloudflare Pages; verify');
     expect(parsed[0].completed).toBe(true);
+    expect(parsed[0].startDate).toBe('2026-12-05');
   });
 
   it('expands weekly RRULE and multi-day events accurately', () => {

@@ -1,6 +1,19 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { EditToolbar } from './components/EditToolbar';
-import { WidgetFrame } from './components/WidgetFrame';
+import {
+  WidgetFrame,
+  type DragVisualState,
+  type ResizeDirection,
+  type ResizeVisualState,
+} from './components/WidgetFrame';
 import { AddWidgetModal } from './components/modals/AddWidgetModal';
 import { GlobalSettingsModal } from './components/modals/GlobalSettingsModal';
 import { WidgetEditorModal } from './components/modals/WidgetEditorModal';
@@ -53,26 +66,24 @@ export function App() {
   const [editingWidget, setEditingWidget] = useState<WidgetItem | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  const [draggedId, setDraggedId] = useState<string | null>(null);
-  const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const [dragVisual, setDragVisual] = useState<DragVisualState | null>(null);
+  const [resizeVisual, setResizeVisual] = useState<ResizeVisualState | null>(null);
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
+  const gridRef = useRef<HTMLElement | null>(null);
   const [viewportSize, setViewportSize] = useState(() => ({
     width: typeof window !== 'undefined' ? window.innerWidth : 1280,
     height: typeof window !== 'undefined' ? window.innerHeight : 800,
   }));
 
-  // Persist every state update to localStorage
   useEffect(() => {
     saveAppState(state);
   }, [state]);
 
-  // Apply theme attribute to document root
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', state.settings.theme);
   }, [state.settings.theme]);
 
-  // Observe viewport dimensions dynamically
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
@@ -98,7 +109,6 @@ export function App() {
     return () => observer.disconnect();
   }, []);
 
-  // Hidden Edit Mode shortcut: Shift + E (ignored when typing in inputs/textareas/contenteditable)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (isEditableElement(e.target)) return;
@@ -147,26 +157,22 @@ export function App() {
     [layout.placements],
   );
 
+  // Keep latest layout in a ref for pointermove hit-testing
+  const layoutRef = useRef(layout);
+  layoutRef.current = layout;
+
   const updateWidgets = useCallback((updater: (prev: WidgetItem[]) => WidgetItem[]) => {
     setState((prev) => ({ ...prev, widgets: updater(prev.widgets) }));
   }, []);
 
-  const handleMoveWidget = (id: string, delta: -1 | 1) => {
-    updateWidgets((widgets) => {
-      const idx = widgets.findIndex((w) => w.id === id);
-      const target = idx + delta;
-      if (idx === -1 || target < 0 || target >= widgets.length) return widgets;
-      const next = [...widgets];
-      [next[idx], next[target]] = [next[target], next[idx]];
-      return next;
-    });
-  };
-
-  const handleResizeWidget = (id: string, w: number, h: number) => {
-    updateWidgets((widgets) =>
-      widgets.map((item) => (item.id === id ? { ...item, w, h } : item)),
-    );
-  };
+  const handleResizeWidget = useCallback(
+    (id: string, w: number, h: number) => {
+      updateWidgets((widgets) =>
+        widgets.map((item) => (item.id === id ? { ...item, w, h } : item)),
+      );
+    },
+    [updateWidgets],
+  );
 
   const handleSaveWidget = (updated: WidgetItem) => {
     updateWidgets((widgets) =>
@@ -186,35 +192,154 @@ export function App() {
     }
   };
 
-  const handleDragStart = (id: string, e: DragEvent<HTMLElement>) => {
-    setDraggedId(id);
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', id);
-  };
+  // Smooth iPhone-style pointer drag with live grid reflow
+  const handleStartDrag = useCallback(
+    (widget: WidgetItem, e: ReactPointerEvent<HTMLElement>) => {
+      if (e.button !== 0) return;
+      const targetEl = e.currentTarget;
+      const rect = targetEl.getBoundingClientRect();
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const grabOffsetX = startX - rect.left;
+      const grabOffsetY = startY - rect.top;
 
-  const handleDragOver = (id: string, e: DragEvent<HTMLElement>) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    if (dragOverId !== id) setDragOverId(id);
-  };
+      let active = false;
+      let lastSwapAt = 0;
 
-  const handleDrop = (targetId: string, e: DragEvent<HTMLElement>) => {
-    e.preventDefault();
-    const sourceId = draggedId || e.dataTransfer.getData('text/plain');
-    setDraggedId(null);
-    setDragOverId(null);
-    if (!sourceId || sourceId === targetId) return;
+      const onMove = (ev: PointerEvent) => {
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        if (!active) {
+          if (Math.hypot(dx, dy) < 5) return;
+          active = true;
+        }
 
-    updateWidgets((widgets) => {
-      const fromIdx = widgets.findIndex((w) => w.id === sourceId);
-      const toIdx = widgets.findIndex((w) => w.id === targetId);
-      if (fromIdx === -1 || toIdx === -1) return widgets;
-      const next = [...widgets];
-      const [moved] = next.splice(fromIdx, 1);
-      next.splice(toIdx, 0, moved);
-      return next;
-    });
-  };
+        const fixedLeft = ev.clientX - grabOffsetX;
+        const fixedTop = ev.clientY - grabOffsetY;
+
+        setDragVisual({
+          widgetId: widget.id,
+          fixedLeft,
+          fixedTop,
+          width: rect.width,
+          height: rect.height,
+        });
+
+        const gridEl = gridRef.current;
+        if (!gridEl) return;
+        const gridRect = gridEl.getBoundingClientRect();
+        const curLayout = layoutRef.current;
+        const step = curLayout.cellSize + curLayout.gap;
+        if (step <= 0) return;
+
+        const centerX = fixedLeft + rect.width / 2 - gridRect.left;
+        const centerY = fixedTop + rect.height / 2 - gridRect.top;
+        const targetCol = Math.max(1, Math.min(curLayout.cols, Math.floor(centerX / step) + 1));
+        const targetRow = Math.max(1, Math.min(curLayout.rows, Math.floor(centerY / step) + 1));
+
+        const hit = curLayout.placements.find(
+          (p) =>
+            p.widgetId !== widget.id &&
+            targetCol >= p.col &&
+            targetCol < p.col + p.w &&
+            targetRow >= p.row &&
+            targetRow < p.row + p.h,
+        );
+
+        const now = Date.now();
+        if (hit && now - lastSwapAt > 110) {
+          lastSwapAt = now;
+          updateWidgets((widgets) => {
+            const fromIdx = widgets.findIndex((w) => w.id === widget.id);
+            const toIdx = widgets.findIndex((w) => w.id === hit.widgetId);
+            if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return widgets;
+            const next = [...widgets];
+            const [moved] = next.splice(fromIdx, 1);
+            next.splice(toIdx, 0, moved);
+            return next;
+          });
+        }
+      };
+
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        setDragVisual(null);
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    },
+    [updateWidgets],
+  );
+
+  // Edge-drag resizing
+  const handleStartResize = useCallback(
+    (widget: WidgetItem, dir: ResizeDirection, e: ReactPointerEvent<HTMLElement>) => {
+      if (e.button !== 0) return;
+      e.stopPropagation();
+      e.preventDefault();
+
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const origW = widget.w;
+      const origH = widget.h;
+      const curLayout = layoutRef.current;
+      const effOrigW = Math.min(origW, curLayout.cols);
+      const origPxW = effOrigW * curLayout.cellSize + (effOrigW - 1) * curLayout.gap;
+      const origPxH = origH * curLayout.cellSize + (origH - 1) * curLayout.gap;
+
+      let lastW = origW;
+      let lastH = origH;
+
+      const onMove = (ev: PointerEvent) => {
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        const l = layoutRef.current;
+        const step = l.cellSize + l.gap;
+
+        const liveWidth = dir.includes('e')
+          ? Math.max(l.cellSize * 0.65, origPxW + dx)
+          : origPxW;
+        const liveHeight = dir.includes('s')
+          ? Math.max(l.cellSize * 0.65, origPxH + dy)
+          : origPxH;
+
+        setResizeVisual({
+          widgetId: widget.id,
+          liveWidth,
+          liveHeight,
+        });
+
+        const nextW = dir.includes('e')
+          ? Math.max(1, Math.min(6, origW + Math.round(dx / step)))
+          : origW;
+        const nextH = dir.includes('s')
+          ? Math.max(1, Math.min(6, origH + Math.round(dy / step)))
+          : origH;
+
+        if (nextW !== lastW || nextH !== lastH) {
+          lastW = nextW;
+          lastH = nextH;
+          handleResizeWidget(widget.id, nextW, nextH);
+        }
+      };
+
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        setResizeVisual(null);
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    },
+    [handleResizeWidget],
+  );
 
   const handleImportJson = async (file: File) => {
     try {
@@ -262,11 +387,24 @@ export function App() {
     '--outer-pad-y': `${layout.padY}px`,
   } as CSSProperties;
 
-  const gridStyle = {
-    '--cols': layout.cols,
-    '--cell-size': `${layout.cellSize}px`,
-    '--grid-gap': `${layout.gap}px`,
-  } as CSSProperties;
+  const editGridWidth =
+    layout.cols * layout.cellSize + Math.max(0, layout.cols - 1) * layout.gap;
+  const editGridHeight =
+    layout.rows * layout.cellSize + Math.max(0, layout.rows - 1) * layout.gap;
+
+  const gridStyle: CSSProperties = editMode
+    ? ({
+        '--cols': layout.cols,
+        '--cell-size': `${layout.cellSize}px`,
+        '--grid-gap': `${layout.gap}px`,
+        width: `${editGridWidth}px`,
+        height: `${editGridHeight}px`,
+      } as CSSProperties)
+    : ({
+        '--cols': layout.cols,
+        '--cell-size': `${layout.cellSize}px`,
+        '--grid-gap': `${layout.gap}px`,
+      } as CSSProperties);
 
   const renderWidgetContent = (widget: WidgetItem, effW: number, effH: number) => {
     switch (widget.type) {
@@ -364,7 +502,11 @@ export function App() {
       }`}
       style={viewportStyle}
     >
-      <main className="bento-grid" style={gridStyle}>
+      <main
+        ref={gridRef}
+        className={`bento-grid ${editMode ? 'is-edit-mode' : ''}`}
+        style={gridStyle}
+      >
         {state.widgets.length === 0 ? (
           <div className="empty-dashboard">
             <p>Your dashboard is empty.</p>
@@ -373,7 +515,7 @@ export function App() {
             </p>
           </div>
         ) : (
-          state.widgets.map((widget, idx) => {
+          state.widgets.map((widget) => {
             const placement = placementById.get(widget.id);
             const effW = placement?.w ?? Math.min(widget.w, layout.cols);
             const effH = placement?.h ?? widget.h;
@@ -384,22 +526,15 @@ export function App() {
                 placement={placement}
                 effectiveW={effW}
                 effectiveH={effH}
+                cellSize={layout.cellSize}
+                gap={layout.gap}
                 editMode={editMode}
-                canMoveLeft={idx > 0}
-                canMoveRight={idx < state.widgets.length - 1}
-                isDragging={draggedId === widget.id}
-                isDragOver={dragOverId === widget.id && draggedId !== widget.id}
-                onMove={handleMoveWidget}
-                onResize={handleResizeWidget}
+                dragVisual={dragVisual}
+                resizeVisual={resizeVisual}
+                onStartDrag={handleStartDrag}
+                onStartResize={handleStartResize}
                 onEdit={setEditingWidget}
                 onDelete={handleDeleteWidget}
-                onDragStart={handleDragStart}
-                onDragOver={handleDragOver}
-                onDrop={handleDrop}
-                onDragEnd={() => {
-                  setDraggedId(null);
-                  setDragOverId(null);
-                }}
               >
                 {renderWidgetContent(widget, effW, effH)}
               </WidgetFrame>
