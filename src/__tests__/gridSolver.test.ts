@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultWidgets } from '../data/defaults';
-import { simulateDensePlacement, solveGridLayout } from '../utils/gridSolver';
+import {
+  resolveEditDragPreview,
+  simulateDensePlacement,
+  solveGridLayout,
+} from '../utils/gridSolver';
 
 describe('gridSolver', () => {
   const starterWidgets = createDefaultWidgets().map((w) => ({
@@ -108,6 +112,27 @@ describe('gridSolver', () => {
     for (const p of narrow.placements) {
       expect(p.w).toBeLessThanOrEqual(narrow.cols);
     }
+  });
+
+  it('supports arbitrary 2D coordinates in Edit Mode and preserves them across screen resizes', () => {
+    const custom = [
+      { id: 'a', w: 1, h: 1, col: 1, row: 1 },
+      { id: 'b', w: 2, h: 1, col: 4, row: 2 },
+    ];
+    const editLayout = solveGridLayout(1440, 900, custom, { editMode: true });
+    const pb = editLayout.placements.find((p) => p.widgetId === 'b')!;
+    expect(pb.col).toBe(4);
+    expect(pb.row).toBe(2);
+
+    // Dragging 'a' to empty spot (3, 3) leaves 'b' untouched at (4, 2)
+    const preview = resolveEditDragPreview(editLayout.placements, 'a', 3, 3, editLayout.cols);
+    expect(preview.find((p) => p.widgetId === 'a')).toMatchObject({ col: 3, row: 3 });
+    expect(preview.find((p) => p.widgetId === 'b')).toMatchObject({ col: 4, row: 2 });
+
+    // On narrow 384x900 outside Edit Mode, still packs 100% filled without clipping
+    const narrow = solveGridLayout(384, 900, custom, { editMode: false });
+    const narrowArea = narrow.placements.reduce((s, p) => s + p.w * p.h, 0);
+    expect(narrowArea).toBe(narrow.cols * narrow.rows);
   });
 
   it('simulates dense auto-placement without overlapping cells', () => {

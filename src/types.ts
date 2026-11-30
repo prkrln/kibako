@@ -126,6 +126,8 @@ interface WidgetBase<TType extends WidgetType, TConfig> {
   type: TType;
   w: number;
   h: number;
+  col?: number;
+  row?: number;
   config: TConfig;
 }
 

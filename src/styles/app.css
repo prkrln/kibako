@@ -92,6 +92,19 @@ a {
   position: relative;
 }
 
+.edit-grid-slots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.edit-grid-cell {
+  position: absolute;
+  border-radius: 10px;
+  border: 1px dashed var(--surface-divider);
+  background: transparent;
+}
+
 .empty-dashboard {
   grid-column: 1 / -1;
   text-align: center;

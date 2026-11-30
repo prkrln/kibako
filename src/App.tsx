@@ -36,12 +36,13 @@ import type {
   CalendarEvent,
   DopamineMatrix,
   GlobalSettings,
+  GridPlacement,
   HabitItem,
   TodoItem,
   WidgetItem,
   WidgetType,
 } from './types';
-import { solveGridLayout } from './utils/gridSolver';
+import { resolveEditDragPreview, solveGridLayout } from './utils/gridSolver';
 import {
   downloadStateBackup,
   loadAppState,
@@ -67,8 +68,10 @@ export function App() {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const [dragVisual, setDragVisual] = useState<DragVisualState | null>(null);
+  const [dragPreview, setDragPreview] = useState<GridPlacement[] | null>(null);
   const [resizeVisual, setResizeVisual] = useState<ResizeVisualState | null>(null);
 
+  const dragPreviewRef = useRef<GridPlacement[] | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const gridRef = useRef<HTMLElement | null>(null);
   const [viewportSize, setViewportSize] = useState(() => ({
@@ -146,16 +149,34 @@ export function App() {
       solveGridLayout(
         viewportSize.width,
         viewportSize.height,
-        state.widgets.map((w) => ({ id: w.id, w: w.w, h: w.h, type: w.type })),
+        state.widgets.map((w) => ({
+          id: w.id,
+          w: w.w,
+          h: w.h,
+          col: w.col,
+          row: w.row,
+          type: w.type,
+        })),
         { editMode },
       ),
     [viewportSize.width, viewportSize.height, state.widgets, editMode],
   );
 
+  const activePlacements = dragPreview ?? layout.placements;
+
   const placementById = useMemo(
-    () => new Map(layout.placements.map((p) => [p.widgetId, p])),
-    [layout.placements],
+    () => new Map(activePlacements.map((p) => [p.widgetId, p])),
+    [activePlacements],
   );
+
+  const editDisplayRows = useMemo(() => {
+    if (!editMode) return layout.rows;
+    const maxPreviewRow = activePlacements.reduce(
+      (max, p) => Math.max(max, p.row + p.h - 1),
+      1,
+    );
+    return Math.max(layout.rows, maxPreviewRow + 1);
+  }, [editMode, layout.rows, activePlacements]);
 
   // Keep latest layout in a ref for pointermove hit-testing
   const layoutRef = useRef(layout);
@@ -192,7 +213,7 @@ export function App() {
     }
   };
 
-  // Smooth iPhone-style pointer drag with live grid reflow
+  // Smooth iPhone-style free-placement pointer drag with non-destructive live preview
   const handleStartDrag = useCallback(
     (widget: WidgetItem, e: ReactPointerEvent<HTMLElement>) => {
       if (e.button !== 0) return;
@@ -202,9 +223,11 @@ export function App() {
       const startY = e.clientY;
       const grabOffsetX = startX - rect.left;
       const grabOffsetY = startY - rect.top;
+      const basePlacements = [...layoutRef.current.placements];
 
       let active = false;
-      let lastSwapAt = 0;
+      let lastCol = -1;
+      let lastRow = -1;
 
       const onMove = (ev: PointerEvent) => {
         const dx = ev.clientX - startX;
@@ -232,32 +255,29 @@ export function App() {
         const step = curLayout.cellSize + curLayout.gap;
         if (step <= 0) return;
 
-        const centerX = fixedLeft + rect.width / 2 - gridRect.left;
-        const centerY = fixedTop + rect.height / 2 - gridRect.top;
-        const targetCol = Math.max(1, Math.min(curLayout.cols, Math.floor(centerX / step) + 1));
-        const targetRow = Math.max(1, Math.min(curLayout.rows, Math.floor(centerY / step) + 1));
+        const draggedBase = basePlacements.find((p) => p.widgetId === widget.id);
+        const effW = draggedBase?.w ?? Math.min(widget.w, curLayout.cols);
+        const relX = fixedLeft - gridRect.left;
+        const relY = fixedTop - gridRect.top;
 
-        const hit = curLayout.placements.find(
-          (p) =>
-            p.widgetId !== widget.id &&
-            targetCol >= p.col &&
-            targetCol < p.col + p.w &&
-            targetRow >= p.row &&
-            targetRow < p.row + p.h,
+        const targetCol = Math.max(
+          1,
+          Math.min(curLayout.cols - effW + 1, Math.round(relX / step) + 1),
         );
+        const targetRow = Math.max(1, Math.round(relY / step) + 1);
 
-        const now = Date.now();
-        if (hit && now - lastSwapAt > 110) {
-          lastSwapAt = now;
-          updateWidgets((widgets) => {
-            const fromIdx = widgets.findIndex((w) => w.id === widget.id);
-            const toIdx = widgets.findIndex((w) => w.id === hit.widgetId);
-            if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return widgets;
-            const next = [...widgets];
-            const [moved] = next.splice(fromIdx, 1);
-            next.splice(toIdx, 0, moved);
-            return next;
-          });
+        if (targetCol !== lastCol || targetRow !== lastRow) {
+          lastCol = targetCol;
+          lastRow = targetRow;
+          const nextPreview = resolveEditDragPreview(
+            basePlacements,
+            widget.id,
+            targetCol,
+            targetRow,
+            curLayout.cols,
+          );
+          dragPreviewRef.current = nextPreview;
+          setDragPreview(nextPreview);
         }
       };
 
@@ -265,7 +285,21 @@ export function App() {
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         window.removeEventListener('pointercancel', onUp);
+
+        const committed = dragPreviewRef.current;
+        dragPreviewRef.current = null;
+        setDragPreview(null);
         setDragVisual(null);
+
+        if (committed) {
+          const map = new Map(committed.map((p) => [p.widgetId, p]));
+          updateWidgets((widgets) =>
+            widgets.map((w) => {
+              const p = map.get(w.id);
+              return p ? { ...w, col: p.col, row: p.row } : w;
+            }),
+          );
+        }
       };
 
       window.addEventListener('pointermove', onMove);
@@ -390,7 +424,7 @@ export function App() {
   const editGridWidth =
     layout.cols * layout.cellSize + Math.max(0, layout.cols - 1) * layout.gap;
   const editGridHeight =
-    layout.rows * layout.cellSize + Math.max(0, layout.rows - 1) * layout.gap;
+    editDisplayRows * layout.cellSize + Math.max(0, editDisplayRows - 1) * layout.gap;
 
   const gridStyle: CSSProperties = editMode
     ? ({
@@ -507,6 +541,25 @@ export function App() {
         className={`bento-grid ${editMode ? 'is-edit-mode' : ''}`}
         style={gridStyle}
       >
+        {editMode && (
+          <div className="edit-grid-slots" aria-hidden="true">
+            {Array.from({ length: editDisplayRows }).map((_, rIdx) =>
+              Array.from({ length: layout.cols }).map((__, cIdx) => (
+                <div
+                  key={`${rIdx}-${cIdx}`}
+                  className="edit-grid-cell"
+                  style={{
+                    left: `${cIdx * (layout.cellSize + layout.gap)}px`,
+                    top: `${rIdx * (layout.cellSize + layout.gap)}px`,
+                    width: `${layout.cellSize}px`,
+                    height: `${layout.cellSize}px`,
+                  }}
+                />
+              )),
+            )}
+          </div>
+        )}
+
         {state.widgets.length === 0 ? (
           <div className="empty-dashboard">
             <p>Your dashboard is empty.</p>

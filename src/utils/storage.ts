@@ -155,6 +155,14 @@ export function normalizeAppState(raw: unknown): AppState {
           ...item,
           w: Math.max(1, Math.min(6, Math.round(item.w))),
           h: Math.max(1, Math.min(6, Math.round(item.h))),
+          col:
+            typeof item.col === 'number' && Number.isFinite(item.col) && item.col >= 1
+              ? Math.round(item.col)
+              : undefined,
+          row:
+            typeof item.row === 'number' && Number.isFinite(item.row) && item.row >= 1
+              ? Math.round(item.row)
+              : undefined,
         } as WidgetItem);
       }
     }
